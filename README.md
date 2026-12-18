@@ -29,10 +29,22 @@ The script requires a Torn API key with specific permissions:
 
 1. Go to [Torn.com → Preferences → API](https://www.torn.com/preferences.php#api=API)
 2. Create a **new** API key with these settings:
-   - **Key type:** Limited (not Full Access)
+   - **Key type:** Minimal Access (not Limited or Full)
    - **Permission:** User → Honors (read access)
    - **Permission:** User → Medals (read access)
    - **Access type:** Read Only
+
+### How your key is used (Torn's API terms)
+
+| | |
+|---|---|
+| Data Storage | Only locally. Kept in your userscript manager until you remove it. |
+| Data Sharing | Nobody. Nothing is sent anywhere except to api.torn.com. |
+| Purpose of Use | Non malicious statistical analysis. Shows your honors and medals progress. |
+| Key Storage & Sharing | Stored locally / Not shared. |
+| Key Access Level | Minimal. |
+
+The key is sent in a request header, never in a web address. If Torn rejects, disables or pauses your key, the script removes it and asks you for a new one.
 
 ## Development
 

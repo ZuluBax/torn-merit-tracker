@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Honors & Medals Tracker
 // @namespace    https://github.com/torn-merits
-// @version      4.2.0
+// @version      4.3.0
 // @description  Track your honors and medals progress in Torn.com
 // @author       Torn Player
 // @match        *://*.torn.com/*
@@ -21,8 +21,37 @@ const DISMISS_KEY = 'torn_setup_dismissed';
 const DISMISS_DURATION = 60000; // 60 seconds
 const CHECK_INTERVAL = 60000;
 
+let timer: ReturnType<typeof setInterval> | undefined;
+
+// Asks for a key again. `notice` explains why (for example when Torn has just rejected the old key).
+function askForKey(notice?: string): void {
+  showSetupPrompt((key: string) => {
+    GM_setValue(STORAGE_KEY, key);
+    GM_deleteValue(DISMISS_KEY);
+    startChecking(key);
+  }, notice);
+}
+
+// Checks straight away, then every minute. Each round reads the key that is saved NOW, so a key that
+// Torn has rejected (and the API layer has removed) is never sent again.
+function startChecking(apiKey: string): void {
+  if (timer !== undefined) clearInterval(timer);
+  void checkNow(apiKey);
+  timer = setInterval(() => {
+    const current = GM_getValue<string>(STORAGE_KEY, '');
+    if (!current) return stopAndAsk();
+    void checkNow(current);
+  }, CHECK_INTERVAL);
+}
+
+function stopAndAsk(): void {
+  if (timer !== undefined) clearInterval(timer);
+  timer = undefined;
+  askForKey('Torn rejected your API key, so it was removed. Please enter a working key.');
+}
+
 async function main(): Promise<void> {
-  let apiKey = GM_getValue<string>(STORAGE_KEY, '');
+  const apiKey = GM_getValue<string>(STORAGE_KEY, '');
 
   if (!apiKey) {
     // Check if dismissed recently
@@ -33,27 +62,15 @@ async function main(): Promise<void> {
       // Still within dismiss period, wait for remaining time
       const remainingTime = DISMISS_DURATION - (now - dismissedAt);
       console.log('[Torn Honors] Setup dismissed, showing in', Math.round(remainingTime / 1000), 'seconds');
-      setTimeout(() => {
-        showSetupPrompt((key: string) => {
-          GM_setValue(STORAGE_KEY, key);
-          GM_deleteValue(DISMISS_KEY);
-          checkNow(key);
-        });
-      }, remainingTime);
+      setTimeout(() => askForKey(), remainingTime);
       return;
     }
 
-    // Show setup prompt
-    showSetupPrompt((key: string) => {
-      GM_setValue(STORAGE_KEY, key);
-      GM_deleteValue(DISMISS_KEY);
-      checkNow(key);
-    });
+    askForKey();
     return;
   }
 
-  await checkNow(apiKey);
-  setInterval(() => checkNow(apiKey), CHECK_INTERVAL);
+  startChecking(apiKey);
 }
 
 async function checkNow(apiKey: string): Promise<void> {
@@ -61,6 +78,7 @@ async function checkNow(apiKey: string): Promise<void> {
     const result = await checkHonorsAndMedals(apiKey);
     if (!result) {
       console.error('Torn Honors & Medals: Error checking data');
+      if (!GM_getValue<string>(STORAGE_KEY, '')) stopAndAsk(); // Torn rejected the key and it was removed
       return;
     }
 
@@ -71,10 +89,9 @@ async function checkNow(apiKey: string): Promise<void> {
         showStatusBox(result.honorStatus, result.medalStatus, openSettings);
       }, () => {
         GM_setValue(STORAGE_KEY, '');
-        showSetupPrompt((key: string) => {
-          GM_setValue(STORAGE_KEY, key);
-          checkNow(key);
-        });
+        if (timer !== undefined) clearInterval(timer);
+        timer = undefined;
+        askForKey();
       });
     };
 

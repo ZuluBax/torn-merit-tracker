@@ -4,6 +4,14 @@ All notable changes to Torn Honors & Medals Tracker will be documented in this f
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [4.3.0] - 2026-12-18
+
+### Changed
+- **Follows Torn's API terms for keys.** The set-up screen now shows how your key is used in Torn's five-field table, and asks for a **Minimal Access** key (it used to say Full Access, which is far more than the script needs).
+- The key is now sent in a request header instead of the web address, so it can't end up in logs or history.
+- If Torn rejects, disables or pauses your key, the script removes it, stops asking Torn (it used to retry every minute) and asks you for a new key.
+- Added automated tests for the key handling and the set-up screen text.
+
 ## [4.2.0] - 2026-09-19
 
 ### Added

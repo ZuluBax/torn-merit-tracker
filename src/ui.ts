@@ -128,7 +128,8 @@ export function closeAllPanels(): void {
   }
 }
 
-export function showSetupPrompt(onSubmit: (apiKey: string) => void): void {
+// `notice` explains why the screen is shown again (for example, Torn rejected the old key).
+export function showSetupPrompt(onSubmit: (apiKey: string) => void, notice?: string): void {
   const existing = document.getElementById('torn-tracker-setup');
   if (existing) existing.remove();
 
@@ -189,6 +190,9 @@ export function showSetupPrompt(onSubmit: (apiKey: string) => void): void {
       .t-btn-secondary:hover { background: ${TORN.border}; color: ${TORN.textPrimary}; }
       .t-btn-row { display: flex; gap: 12px; }
       .t-btn-row .t-btn { flex: 1; }
+      #torn-tracker-setup .t-tos { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+      #torn-tracker-setup .t-tos th, #torn-tracker-setup .t-tos td { text-align: left; vertical-align: top; padding: 3px 6px 3px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-weight: normal; }
+      #torn-tracker-setup .t-tos th { white-space: nowrap; opacity: 0.8; }
     </style>
     <div class="t-setup-header">
       <div class="t-title">
@@ -197,15 +201,26 @@ export function showSetupPrompt(onSubmit: (apiKey: string) => void): void {
       </div>
       <button class="t-close-btn" id="t-setup-close">x</button>
     </div>
+    <div class="t-desc" id="torn-setup-notice" role="alert" style="display:none"></div>
     <div class="t-desc">
       Enter your Torn API key to track honors and medals progress.
     </div>
     <div class="t-info-box">
       <div class="t-info-title">API Key Requirements</div>
       <ul class="t-info-list">
-        <li>Create a <strong>Full Access</strong> API key</li>
+        <li>Create a <strong>Minimal Access</strong> API key</li>
         <li>Access type: <strong>Read Only</strong></li>
       </ul>
+    </div>
+    <div class="t-info-box">
+      <div class="t-info-title">How this script uses your key (Torn's API terms)</div>
+      <table class="t-tos">
+        <tr><th scope="row">Data Storage</th><td>Only locally. Kept in your userscript manager until you remove it.</td></tr>
+        <tr><th scope="row">Data Sharing</th><td>Nobody. Nothing is sent anywhere except to api.torn.com.</td></tr>
+        <tr><th scope="row">Purpose of Use</th><td>Non malicious statistical analysis. Shows your honors and medals progress.</td></tr>
+        <tr><th scope="row">Key Storage &amp; Sharing</th><td>Stored locally / Not shared.</td></tr>
+        <tr><th scope="row">Key Access Level</th><td>Minimal.</td></tr>
+      </table>
     </div>
     <div class="t-input-wrap">
       <label class="t-label">API Key</label>
@@ -218,6 +233,12 @@ export function showSetupPrompt(onSubmit: (apiKey: string) => void): void {
   `;
 
   document.body.appendChild(setupBox);
+
+  if (notice) {
+    const noticeEl = setupBox.querySelector('#torn-setup-notice') as HTMLElement;
+    noticeEl.textContent = notice; // text only, never markup
+    noticeEl.style.display = 'block';
+  }
 
   const input = document.getElementById('torn-api-key') as HTMLInputElement;
   const submitBtn = document.getElementById('torn-submit') as HTMLButtonElement;
